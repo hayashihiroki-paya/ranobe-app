@@ -8,17 +8,23 @@ import BookDetailStatus from "./BookDetailStatus"
 
 async function getBook(isbn: string): Promise<RakutenBook | null> {
   const applicationId = process.env.RAKUTEN_APP_ID
-  if (!applicationId) {
+  const accessKey = process.env.RAKUTEN_ACCESS_KEY
+  if (!applicationId || !accessKey) {
     throw new Error("Rakuten API is not configured")
   }
 
   const url = new URL(
-    "https://app.rakuten.co.jp/services/api/BooksBook/Search/20170404"
+    "https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404"
   )
   url.searchParams.set("applicationId", applicationId)
   url.searchParams.set("isbn", isbn)
+  url.searchParams.set("format", "json")
+  url.searchParams.set("formatVersion", "1")
 
-  const res = await fetch(url.toString(), { cache: "no-store" })
+  const res = await fetch(url.toString(), {
+    headers: { accessKey },
+    cache: "no-store",
+  })
   if (!res.ok) {
     throw new Error("Rakuten API request failed")
   }

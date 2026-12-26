@@ -61,9 +61,13 @@ describe("GET /api/search", () => {
     ]);
 
     const requestedUrl = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(requestedUrl.hostname).toBe("openapi.rakuten.co.jp");
     expect(requestedUrl.pathname).toBe(
       "/services/api/BooksBook/Search/20170404",
     );
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      headers: { accessKey: "test-access-key" },
+    });
     expect(requestedUrl.searchParams.get("applicationId")).toBe(
       "test-application-id",
     );
@@ -71,6 +75,7 @@ describe("GET /api/search", () => {
     expect(requestedUrl.searchParams.get("page")).toBe("3");
     expect(requestedUrl.searchParams.get("booksGenreId")).toBe("001004008");
     expect(requestedUrl.searchParams.get("hits")).toBe("20");
+    expect(requestedUrl.searchParams.get("formatVersion")).toBe("1");
   });
 
   it("searches by ISBN and returns an empty list when no books match", async () => {
@@ -102,5 +107,16 @@ describe("GET /api/search", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Rakuten API error",
     });
+  });
+
+  it("returns service unavailable when credentials are missing", async () => {
+    vi.stubEnv("RAKUTEN_ACCESS_KEY", "");
+
+    const response = await GET(
+      new Request("http://localhost/api/search?title=Example"),
+    );
+
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
